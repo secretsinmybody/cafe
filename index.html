@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>bo toma cafe</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{height:-webkit-fill-available;background:#0d0805}
+body{
+  width:100vw;height:100vh;height:-webkit-fill-available;
+  background:#0d0805;overflow:hidden;
+  font-family:'Press Start 2P',monospace;
+  -webkit-tap-highlight-color:transparent;
+  user-select:none;-webkit-user-select:none;
+  touch-action:manipulation;
+}
+#game{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+
+/* ── FADE ── */
+#fade{
+  position:absolute;inset:0;background:#000;z-index:500;
+  opacity:1;pointer-events:all;
+  transition:opacity 1s ease;
+}
+#fade.out{opacity:0;pointer-events:none}
+
+/* ── STARS ── */
+.star{
+  position:absolute;border-radius:50%;
+  background:#fff;pointer-events:none;
+}
+@keyframes twinkle{0%,100%{opacity:.15}50%{opacity:.9}}
+
+/* ── INTRO ── */
+#intro{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  background:#000;z-index:200;cursor:pointer;
+}
+.intro-line{
+  color:#c8a97e;
+  font-size:clamp(10px,3.5vw,16px);
+  text-align:center;letter-spacing:3px;line-height:2.5;
+  opacity:0;
+  text-shadow:0 0 40px #c8a97e44;
+}
+.intro-line.show{animation:fadeUp 1.8s ease forwards}
+.intro-tap{
+  color:#444;font-size:clamp(6px,2vw,9px);
+  margin-top:50px;letter-spacing:3px;
+  opacity:0;animation:fadeUp .8s ease forwards 3.2s,blink 2s ease infinite 3.2s;
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+
+/* ── SCENE ── */
+#scene{
+  position:absolute;inset:0;opacity:0;
+  transition:opacity 1.8s ease;background:#0d0805;
+}
+#scene.show{opacity:1}
+#scene-svg{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+
+/* ── HINT LABEL ── */
+#hint{
+  position:absolute;left:50%;transform:translateX(-50%);
+  color:#ffcc44;font-size:clamp(6px,1.8vw,9px);
+  letter-spacing:1px;white-space:nowrap;
+  text-shadow:0 0 10px #ffcc4488;pointer-events:none;
+  opacity:0;transition:opacity .6s ease;
+  z-index:30;
+}
+#hint.show{opacity:1}
+
+/* ── PARTICLE CANVAS ── */
+#pcanvas{
+  position:absolute;inset:0;width:100%;height:100%;
+  pointer-events:none;z-index:5;
+}
+
+/* ── DIALOG ── */
+#dialog{
+  position:absolute;bottom:0;left:0;right:0;
+  height:clamp(200px,44vh,270px);
+  background:#08060f;
+  border-top:4px solid #2a5fa0;
+  box-shadow:0 -4px 0 #1a3d72,0 -8px 0 #08060f,0 -12px 0 #2a5fa0;
+  display:flex;flex-direction:row;
+  z-index:100;opacity:0;transform:translateY(30px);
+  transition:opacity .5s ease,transform .5s ease;
+  pointer-events:none;
+}
+#dialog.show{pointer-events:all}
+#dialog.show{opacity:1;transform:translateY(0)}
+
+/* portrait */
+#portrait{
+  width:clamp(62px,18vw,88px);
+  min-width:clamp(62px,18vw,88px);
+  border-right:4px solid #2a5fa0;
+  background:linear-gradient(180deg,#080512 0%,#100820 100%);
+  display:flex;align-items:flex-end;
+  justify-content:center;overflow:hidden;
+  position:relative;
+}
+#portrait::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:30%;
+  background:linear-gradient(to bottom,#2a5fa018,transparent);
+  pointer-events:none;z-index:1;
+}
+#portrait img{
+  width:135%;max-height:105%;
+  object-fit:contain;object-position:bottom center;
+  image-rendering:pixelated;
+  margin-left:-15%;
+}
+
+/* dialog content */
+#dialog-inner{
+  flex:1;display:flex;flex-direction:column;
+  padding:14px 16px 12px;overflow:hidden;
+  position:relative;min-width:0;
+}
+#speaker-name{
+  font-size:clamp(7px,2.2vw,10px);
+  color:#4a8fd4;margin-bottom:10px;
+  letter-spacing:2px;
+  text-shadow:0 0 12px #4a8fd433;
+}
+#dialog-text{
+  font-size:clamp(7px,2vw,9px);
+  color:#ede6cf;line-height:2;flex:1;
+  overflow-y:auto;-webkit-overflow-scrolling:touch;
+  scrollbar-width:none;letter-spacing:.3px;
+}
+#dialog-text::-webkit-scrollbar{display:none}
+#next-btn{
+  position:absolute;bottom:12px;right:16px;
+  color:#4a8fd4;font-size:clamp(9px,2.8vw,13px);
+  cursor:pointer;opacity:0;pointer-events:none;
+  animation:blink 1.2s ease infinite;
+}
+#next-btn.show{opacity:1;pointer-events:all}
+
+/* ── SVG interactive glow ── */
+@keyframes glow{
+  0%,100%{filter:drop-shadow(0 0 3px rgba(255,200,60,.3))}
+  50%{filter:drop-shadow(0 0 14px rgba(255,200,60,.95))}
+}
+.glowing{animation:glow 1.4s ease infinite;cursor:pointer}
+@keyframes steam-rise{
+  0%{stroke-dashoffset:60;opacity:0}
+  20%{opacity:.7}
+  80%{opacity:.4}
+  100%{stroke-dashoffset:0;opacity:0}
+}
+.steam-path{
+  stroke-dasharray:60;stroke-dashoffset:60;
+  animation:steam-rise 2.5s ease infinite;
+}
+
+/* ── END SCREEN ── */
+#end-screen{
+  position:absolute;inset:0;
+  background:#000;z-index:250;
+  display:none;flex-direction:column;
+  align-items:center;justify-content:center;
+  gap:28px;padding:32px;
+}
+#end-screen.show{display:flex}
+#end-screen img{
+  width:clamp(90px,28vw,160px);
+  image-rendering:pixelated;
+  animation:float 3s ease infinite;
+}
+@keyframes float{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-10px)}
+}
+#end-msg{
+  color:#c8a97e;font-size:clamp(8px,2.8vw,13px);
+  text-align:center;letter-spacing:2px;line-height:2.6;
+  animation:fadeUp 2s ease forwards;
+}
+.heart-pulse{
+  color:#4a8fd4;font-size:clamp(16px,5vw,28px);
+  animation:heartbeat 1.8s ease infinite;
+}
+@keyframes heartbeat{
+  0%,100%{transform:scale(1)}
+  15%{transform:scale(1.25)}
+  30%{transform:scale(1)}
+  45%{transform:scale(1.15)}
+  60%{transform:scale(1)}
+}
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="fade"></div>
+
+  <!-- ── INTRO ── -->
+  <div id="intro">
+    <div class="intro-line" id="il1">Em algum canto,</div>
+    <div class="intro-line" id="il2">numa cafeteria...</div>
+    <div class="intro-tap">[ toque para continuar ]</div>
+  </div>
+
+  <!-- ── SCENE ── -->
+  <div id="scene">
+    <svg id="scene-svg" viewBox="0 0 375 667" preserveAspectRatio="xMidYMid meet"
+         xmlns="http://www.w3.org/2000/svg" style="image-rendering:pixelated">
+      <defs>
+        <!-- Tablecloth: flores e ursinho pixel -->
+        <pattern id="cloth" x="0" y="0" width="32" height="32" patternUnits="userSpaceOnUse">
+          <rect width="32" height="32" fill="#f9eedd"/>
+          <!-- florzinha -->
+          <circle cx="8" cy="8" r="3" fill="#ffb8d0" opacity=".85"/>
+          <circle cx="6.5" cy="6.5" r="1.8" fill="#ffb8d0" opacity=".6"/>
+          <circle cx="9.5" cy="6.5" r="1.8" fill="#ffb8d0" opacity=".6"/>
+          <circle cx="6.5" cy="9.5" r="1.8" fill="#ffb8d0" opacity=".6"/>
+          <circle cx="9.5" cy="9.5" r="1.8" fill="#ffb8d0" opacity=".6"/>
+          <circle cx="8" cy="8" r="1.4" fill="#ffe070" opacity=".95"/>
+          <!-- ursinho mini -->
+          <circle cx="24" cy="9" r="3.5" fill="#c89060" opacity=".5"/>
+          <circle cx="24" cy="5.5" r="2.4" fill="#c89060" opacity=".5"/>
+          <circle cx="21.8" cy="7" r="1.2" fill="#c89060" opacity=".5"/>
+          <circle cx="26.2" cy="7" r="1.2" fill="#c89060" opacity=".5"/>
+          <circle cx="23.1" cy="5.2" r=".6" fill="#3a1804"/>
+          <circle cx="24.9" cy="5.2" r=".6" fill="#3a1804"/>
+          <path d="M23.4,6 Q24,6.5 24.6,6" stroke="#3a1804" stroke-width=".5" fill="none"/>
+          <!-- florzinha 2 -->
+          <circle cx="16" cy="24" r="2.5" fill="#c8e0ff" opacity=".7"/>
+          <circle cx="16" cy="24" r="1.2" fill="#ffffff" opacity=".8"/>
+        </pattern>
+
+        <!-- gradients -->
+        <linearGradient id="gWall" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#130804"/>
+          <stop offset="100%" stop-color="#201008"/>
+        </linearGradient>
+        <linearGradient id="gFloor" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1e0f06"/>
+          <stop offset="100%" stop-color="#100800"/>
+        </linearGradient>
+        <linearGradient id="gTable" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#7a3e1c"/>
+          <stop offset="60%" stop-color="#5a2c0e"/>
+          <stop offset="100%" stop-color="#3d1c08"/>
+        </linearGradient>
+        <linearGradient id="gCup" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#c8a07a"/>
+          <stop offset="25%" stop-color="#ecdfc6"/>
+          <stop offset="65%" stop-color="#c8a070"/>
+          <stop offset="100%" stop-color="#9a7040"/>
+        </linearGradient>
+        <linearGradient id="gGrinder" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#505060"/>
+          <stop offset="100%" stop-color="#28283a"/>
+        </linearGradient>
+        <radialGradient id="gLamp" cx="50%" cy="0%" r="70%">
+          <stop offset="0%" stop-color="#c87830" stop-opacity=".35"/>
+          <stop offset="100%" stop-color="#c87830" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="gMoon" cx="60%" cy="40%" r="50%">
+          <stop offset="0%" stop-color="#f4e870"/>
+          <stop offset="100%" stop-color="#e0c840"/>
+        </radialGradient>
+
+        <!-- clip para liquido na xicara -->
+        <clipPath id="cCup">
+          <path d="M153,260 L153,298 Q153,305 162,308 L194,308 Q203,305 203,298 L203,260 Z"/>
+        </clipPath>
+      </defs>
+
+      <!-- ══ FUNDO / WALL ══ -->
+      <rect width="375" height="340" fill="url(#gWall)"/>
+      <rect y="340" width="375" height="327" fill="url(#gFloor)"/>
+      <!-- linha de horizonte -->
+      <rect y="336" width="375" height="6" fill="#3a1c0a"/>
+
+      <!-- textura de parede: paineis -->
+      <line x1="0" y1="240" x2="375" y2="240" stroke="#2a1208" stroke-width="2" opacity=".7"/>
+      <line x1="0" y1="190" x2="375" y2="190" stroke="#2a1208" stroke-width="1" opacity=".5"/>
+      <rect y="238" width="375" height="4" fill="#3a1a08" opacity=".6"/>
+
+      <!-- tábuas do chão -->
+      <line x1="0" y1="380" x2="375" y2="395" stroke="#2a1008" stroke-width="2" opacity=".4"/>
+      <line x1="0" y1="440" x2="375" y2="460" stroke="#2a1008" stroke-width="2" opacity=".4"/>
+      <line x1="0" y1="510" x2="375" y2="535" stroke="#2a1008" stroke-width="2" opacity=".35"/>
+      <line x1="0" y1="590" x2="375" y2="620" stroke="#2a1008" stroke-width="2" opacity=".3"/>
+      <line x1="70" y1="340" x2="50" y2="667" stroke="#2a1008" stroke-width="1" opacity=".25"/>
+      <line x1="160" y1="340" x2="145" y2="667" stroke="#2a1008" stroke-width="1" opacity=".2"/>
+      <line x1="250" y1="340" x2="245" y2="667" stroke="#2a1008" stroke-width="1" opacity=".2"/>
+      <line x1="330" y1="340" x2="330" y2="667" stroke="#2a1008" stroke-width="1" opacity=".2"/>
+
+      <!-- ══ LUMINÁRIA ══ -->
+      <line x1="188" y1="0" x2="188" y2="30" stroke="#4a2808" stroke-width="4"/>
+      <path d="M166,30 L158,65 L218,65 L210,30 Z" fill="#c88820"/>
+      <path d="M168,30 L162,63 L214,63 L208,30 Z" fill="#e8a030" opacity=".4"/>
+      <ellipse cx="188" cy="30" rx="24" ry="8" fill="#6a3808"/>
+      <ellipse cx="188" cy="65" rx="35" ry="7" fill="#ffe090" opacity=".1"/>
+      <!-- brilho da lampada no teto -->
+      <ellipse cx="188" cy="120" rx="130" ry="90" fill="url(#gLamp)"/>
+
+      <!-- ══ JANELA (esquerda, noite) ══ -->
+      <rect x="12" y="38" width="96" height="116" rx="6" fill="#0a1520"/>
+      <rect x="14" y="40" width="92" height="112" rx="4" fill="#12243a" opacity=".8"/>
+      <!-- frame da janela -->
+      <rect x="9" y="34" width="102" height="124" rx="7" fill="none" stroke="#4a2808" stroke-width="6"/>
+      <rect x="11" y="36" width="98" height="120" rx="5" fill="none" stroke="#6a3c18" stroke-width="2" opacity=".5"/>
+      <!-- divisórias -->
+      <line x1="11" y1="96" x2="109" y2="96" stroke="#4a2808" stroke-width="3"/>
+      <line x1="60" y1="36" x2="60" y2="156" stroke="#4a2808" stroke-width="3"/>
+      <!-- céu noturno -->
+      <circle cx="34" cy="60" r="2" fill="#fffde0" opacity=".8"/>
+      <circle cx="78" cy="50" r="1.5" fill="#fffde0" opacity=".7"/>
+      <circle cx="95" cy="68" r="1.2" fill="#fffde0" opacity=".65"/>
+      <circle cx="22" cy="80" r="1" fill="#fffde0" opacity=".6"/>
+      <circle cx="50" cy="44" r="1" fill="#fffde0" opacity=".55"/>
+      <circle cx="88" cy="84" r="1.5" fill="#fffde0" opacity=".7"/>
+      <circle cx="20" cy="115" r="1" fill="#fffde0" opacity=".5"/>
+      <circle cx="70" cy="120" r="1.2" fill="#fffde0" opacity=".6"/>
+      <circle cx="97" cy="112" r="1" fill="#fffde0" opacity=".55"/>
+      <!-- lua -->
+      <circle cx="82" cy="66" r="12" fill="url(#gMoon)" opacity=".85"/>
+      <circle cx="87" cy="63" r="9" fill="#12243a" opacity=".9"/>
+      <!-- reflexo janela no chão -->
+      <ellipse cx="60" cy="370" rx="30" ry="8" fill="#1a3050" opacity=".12"/>
+
+      <!-- ══ ESTANTE (direita) ══ -->
+      <rect x="298" y="55" width="77" height="210" rx="3" fill="#3e1e08"/>
+      <rect x="301" y="58" width="71" height="204" rx="2" fill="#2e1406"/>
+      <rect x="298" y="108" width="77" height="5" fill="#3e1e08"/>
+      <rect x="298" y="160" width="77" height="5" fill="#3e1e08"/>
+      <rect x="298" y="212" width="77" height="5" fill="#3e1e08"/>
+      <!-- livros linha 1 -->
+      <rect x="303" y="60" width="11" height="48" rx="1" fill="#c02828"/><rect x="316" y="63" width="9" height="45" rx="1" fill="#285ac0"/><rect x="327" y="61" width="8" height="47" rx="1" fill="#28a038"/><rect x="337" y="64" width="11" height="44" rx="1" fill="#c09028"/><rect x="350" y="60" width="9" height="48" rx="1" fill="#9028c0"/>
+      <!-- livros linha 2 -->
+      <rect x="303" y="113" width="12" height="47" rx="1" fill="#e07028"/><rect x="317" y="116" width="9" height="44" rx="1" fill="#28c0a8"/><rect x="328" y="113" width="11" height="47" rx="1" fill="#8028c0"/><rect x="341" y="117" width="9" height="43" rx="1" fill="#c02858"/><rect x="352" y="113" width="11" height="47" rx="1" fill="#285ac0"/>
+      <!-- livros linha 3 -->
+      <rect x="303" y="165" width="10" height="47" rx="1" fill="#c0c028"/><rect x="315" y="167" width="12" height="45" rx="1" fill="#c84028"/><rect x="329" y="165" width="8" height="47" rx="1" fill="#2890c0"/><rect x="339" y="168" width="11" height="44" rx="1" fill="#28c060"/><rect x="352" y="165" width="9" height="47" rx="1" fill="#c028a0"/>
+      <!-- plantinha em cima -->
+      <rect x="300" y="50" width="10" height="12" rx="2" fill="#4a2008"/>
+      <ellipse cx="305" cy="47" rx="14" ry="9" fill="#2a7a28"/>
+      <ellipse cx="298" cy="50" rx="9" ry="7" fill="#226022"/>
+      <ellipse cx="312" cy="48" rx="9" ry="7" fill="#38a035"/>
+      <circle cx="305" cy="42" r="4" fill="#38a035" opacity=".6"/>
+
+      <!-- ══ MESA ══ -->
+      <!-- toalha (por cima da mesa) -->
+      <rect x="50" y="302" width="275" height="38" rx="6" fill="url(#cloth)"/>
+      <!-- bordas da toalha pendendo -->
+      <rect x="44" y="308" width="18" height="35" rx="4" fill="#f6eada" opacity=".85"/>
+      <rect x="313" y="308" width="18" height="35" rx="4" fill="#f6eada" opacity=".85"/>
+      <rect x="53" y="335" width="269" height="14" rx="3" fill="#e8d4b8" opacity=".9"/>
+      <!-- renda da toalha -->
+      <path d="M44,340 Q50,348 56,340 Q62,348 68,340 Q74,348 80,340 Q86,348 92,340 Q98,348 104,340 Q110,348 116,340 Q122,148 128,340 Q134,348 140,340 Q146,348 152,340 Q158,348 164,340 Q170,348 176,340 Q182,348 188,340 Q194,348 200,340 Q206,148 212,340 Q218,348 224,340 Q230,348 236,340 Q242,348 248,340 Q254,148 260,340 Q266,348 272,340 Q278,348 284,340 Q290,148 296,340 Q302,348 308,340 Q314,148 320,340 Q326,148 331,340" stroke="#d8c0a0" stroke-width="1.5" fill="none" opacity=".7"/>
+
+      <!-- tampo de madeira -->
+      <rect x="52" y="320" width="271" height="22" rx="5" fill="url(#gTable)"/>
+      <rect x="54" y="321" width="267" height="3" rx="2" fill="#9a5028" opacity=".35"/>
+      <line x1="90" y1="321" x2="90" y2="341" stroke="#4a2008" stroke-width=".8" opacity=".35"/>
+      <line x1="150" y1="321" x2="150" y2="341" stroke="#4a2008" stroke-width=".8" opacity=".3"/>
+      <line x1="220" y1="321" x2="220" y2="341" stroke="#4a2008" stroke-width=".6" opacity=".25"/>
+      <line x1="290" y1="321" x2="290" y2="341" stroke="#4a2008" stroke-width=".8" opacity=".3"/>
+
+      <!-- pernas da mesa -->
+      <rect x="74" y="342" width="16" height="200" rx="5" fill="#4a2008"/>
+      <rect x="286" y="342" width="16" height="200" rx="5" fill="#4a2008"/>
+      <rect x="76" y="342" width="5" height="200" rx="3" fill="#6a3010" opacity=".4"/>
+      <rect x="288" y="342" width="5" height="200" rx="3" fill="#6a3010" opacity=".4"/>
+      <!-- travessa -->
+      <rect x="87" y="455" width="201" height="9" rx="4" fill="#4a2008"/>
+      <rect x="87" y="455" width="201" height="3" rx="2" fill="#6a3010" opacity=".3"/>
+
+      <!-- ══ PIRES ══ -->
+      <ellipse cx="178" cy="318" rx="40" ry="10" fill="#cbb898"/>
+      <ellipse cx="178" cy="317" rx="38" ry="8.5" fill="#e4d4b0"/>
+      <ellipse cx="178" cy="316" rx="32" ry="6" fill="#cbb090" opacity=".6"/>
+
+      <!-- ══ XÍCARA ══ -->
+      <g id="cup-group" style="cursor:pointer" pointer-events="all">
+        <!-- corpo -->
+        <path id="cup-body" d="M153,261 Q151,296 154,302 Q163,312 178,312 Q193,312 202,302 Q205,296 203,261 Z" fill="url(#gCup)"/>
+        <!-- aba do topo -->
+        <ellipse id="cup-rim" cx="178" cy="261" rx="25" ry="6.5" fill="#ecdcbe"/>
+        <!-- alça -->
+        <path d="M203,267 Q226,267 226,281 Q226,297 203,296" stroke="#c4a070" stroke-width="7" fill="none" stroke-linecap="round"/>
+        <path d="M203,267 Q222,267 222,281 Q222,296 203,296" stroke="#ecdcbe" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".5"/>
+        <!-- liquido (começa como água) -->
+        <g id="liq" clip-path="url(#cCup)">
+          <rect id="liq-rect" x="153" y="270" width="50" height="42" fill="#7ab4cf" opacity=".85"/>
+          <ellipse id="liq-top" cx="178" cy="270" rx="22" ry="5.5" fill="#90c4df"/>
+        </g>
+        <!-- highlight cup -->
+        <path d="M156,262 Q163,254 178,254 Q193,254 200,262" stroke="#fff8e4" stroke-width="2" fill="none" opacity=".55"/>
+        <path d="M156,280 Q156,285 157,289" stroke="#a07838" stroke-width="1" fill="none" opacity=".35"/>
+        <!-- vapor (hidde initially) -->
+        <g id="steam-group" opacity="0">
+          <path class="steam-path" d="M167,252 Q163,238 167,224" stroke="#b0b8c8" stroke-width="2.5" fill="none" stroke-linecap="round" style="animation-delay:0s"/>
+          <path class="steam-path" d="M178,248 Q174,234 178,220" stroke="#b0b8c8" stroke-width="2.5" fill="none" stroke-linecap="round" style="animation-delay:.6s"/>
+          <path class="steam-path" d="M189,252 Q185,238 189,224" stroke="#b0b8c8" stroke-width="2.5" fill="none" stroke-linecap="round" style="animation-delay:1.2s"/>
+        </g>
+      </g>
+
+      <!-- ══ GRÃO DE CAFÉ ══ -->
+      <g id="bean-group" style="cursor:pointer" pointer-events="all">
+        <ellipse cx="236" cy="307" rx="30" ry="22" fill="transparent"/>
+        <ellipse cx="236" cy="307" rx="15" ry="9.5" fill="#4a2408"/>
+        <ellipse cx="236" cy="307" rx="13" ry="8" fill="#6e3618"/>
+        <ellipse cx="233" cy="305" rx="5" ry="2.5" fill="#9a5828" opacity=".35" transform="rotate(-15,233,305)"/>
+        <!-- vinco -->
+        <path d="M227,307 Q236,300 245,307 Q236,314 227,307" fill="#4a2408" opacity=".55"/>
+        <path d="M227,307 Q236,300 245,307" stroke="#2e1406" stroke-width="1.2" fill="none"/>
+        <path d="M227,307 Q236,314 245,307" stroke="#2e1406" stroke-width="1.2" fill="none"/>
+      </g>
+
+      <!-- ══ MOEDOR ══ -->
+      <g id="grinder-group">
+        <!-- corpo -->
+        <rect x="264" y="255" width="54" height="67" rx="6" fill="url(#gGrinder)"/>
+        <rect x="267" y="258" width="48" height="61" rx="4" fill="#323244"/>
+        <!-- funil topo -->
+        <path d="M274,255 L264,228 L318,228 L308,255 Z" fill="#484858"/>
+        <path d="M276,255 L267,230 L315,230 L305,255 Z" fill="#565668" opacity=".4"/>
+        <ellipse cx="291" cy="228" rx="27" ry="7" fill="#585868"/>
+        <ellipse cx="291" cy="226" rx="21" ry="4.5" fill="#28283a"/>
+        <!-- manivela -->
+        <g id="grinder-handle">
+          <rect x="287" y="213" width="8" height="18" rx="3" fill="#8a7858"/>
+          <circle cx="291" cy="211" r="6" fill="#7a6848"/>
+          <circle cx="291" cy="211" r="3.5" fill="#aa9868"/>
+        </g>
+        <!-- detalhes -->
+        <rect x="270" y="288" width="42" height="4" rx="2" fill="#484858"/>
+        <rect x="270" y="298" width="42" height="4" rx="2" fill="#484858"/>
+        <!-- bico de saída -->
+        <rect x="279" y="318" width="24" height="7" rx="3" fill="#282838"/>
+        <!-- base -->
+        <rect x="260" y="320" width="62" height="9" rx="4" fill="#202030"/>
+        <!-- highlight lateral -->
+        <rect x="267" y="258" width="7" height="61" rx="3" fill="#6a6a7a" opacity=".15"/>
+        <!-- parafusos -->
+        <circle cx="270" cy="262" r="2.5" fill="#484858"/><circle cx="308" cy="262" r="2.5" fill="#484858"/>
+        <circle cx="270" cy="314" r="2.5" fill="#484858"/><circle cx="308" cy="314" r="2.5" fill="#484858"/>
+      </g>
+
+      <!-- ══ PÓ DE CAFÉ (escondido) ══ -->
+      <g id="powder-group" opacity="0" style="cursor:pointer" pointer-events="all">
+        <ellipse cx="248" cy="323" rx="30" ry="16" fill="transparent"/>
+        <ellipse cx="248" cy="323" rx="20" ry="8" fill="#2e1204"/>
+        <ellipse cx="248" cy="322" rx="17" ry="6" fill="#4e2210"/>
+        <ellipse cx="245" cy="320" rx="9" ry="3.5" fill="#6a3018" opacity=".55"/>
+        <circle cx="242" cy="322" r="1.2" fill="#1e0c02"/><circle cx="248" cy="320" r="1.2" fill="#1e0c02"/>
+        <circle cx="254" cy="322" r="1.2" fill="#1e0c02"/><circle cx="245" cy="324" r="1" fill="#1e0c02"/>
+        <circle cx="251" cy="323" r="1" fill="#1e0c02"/>
+      </g>
+
+      <!-- ══ COLHER ══ -->
+      <g id="spoon-group" opacity="0" style="cursor:pointer" pointer-events="all">
+        <rect x="110" y="294" width="65" height="18" rx="9" fill="transparent"/>
+        <rect x="124" y="299" width="38" height="5.5" rx="2.8" fill="#c0c0c8"/>
+        <rect x="125" y="300" width="36" height="2" rx="1" fill="#e0e0e8" opacity=".5"/>
+        <ellipse cx="122" cy="302" rx="11" ry="6.5" fill="#c0c0c8"/>
+        <ellipse cx="120" cy="300.5" rx="6" ry="3" fill="#e8e8f0" opacity=".35"/>
+        <ellipse cx="119" cy="299.5" rx="3" ry="1.5" fill="#fff" opacity=".25"/>
+      </g>
+
+      <!-- ══ DETALHES AMBIENTE ══ -->
+      <!-- xicara de chá na estante (detalhe) -->
+      <rect x="302" y="222" width="18" height="12" rx="3" fill="#8a4018"/>
+      <ellipse cx="311" cy="222" rx="9" ry="3" fill="#aa5820"/>
+      <!-- quadrinho na parede -->
+      <rect x="130" y="50" width="80" height="60" rx="3" fill="#1e0e06"/>
+      <rect x="132" y="52" width="76" height="56" rx="2" fill="#281608" opacity=".8"/>
+      <rect x="130" y="48" width="80" height="64" rx="3" fill="none" stroke="#5a3010" stroke-width="4"/>
+      <!-- coração no quadrinho -->
+      <path d="M170,72 C170,68 164,64 160,68 C156,72 160,80 170,87 C180,80 184,72 180,68 C176,64 170,68 170,72Z" fill="#c02840" opacity=".7"/>
+      <!-- nome no quadrinho -->
+      <text x="170" y="100" text-anchor="middle" font-family="monospace" font-size="7" fill="#c8a070" opacity=".8">cereja</text>
+
+      <!-- luz ambiente geral -->
+      <ellipse cx="188" cy="310" rx="160" ry="110" fill="#c88020" opacity=".025"/>
+    </svg>
+
+    <div id="hint"></div>
+    <canvas id="pcanvas"></canvas>
+  </div>
+
+  <!-- ── DIALOG ── -->
+  <div id="dialog">
+    <div id="portrait">
+      <img id="portrait-img" src="menina_1.png" alt="Safira">
+    </div>
+    <div id="dialog-inner">
+      <div id="speaker-name">✦ recado ✦</div>
+      <div id="dialog-text"></div>
+      <div id="next-btn">▶</div>
+    </div>
+  </div>
+
+  <!-- ── FIM ── -->
+  <div id="end-screen">
+    <div class="heart-pulse">♡</div>
+    <img src="meninafeliz_1.png" alt="Safira feliz">
+    <div id="end-msg">para sempre<br><br>com carinho</div>
+    <div class="heart-pulse" style="animation-delay:.9s">♡</div>
+  </div>
+</div>
+
+<audio id="music" src="music.mp3" loop preload="auto"></audio>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//   TEXTOS — edite aqui antes de publicar
+// ═══════════════════════════════════════════════════════════
+const TEXTS = {
+
+  d1:
+`Honestidade antes de qualquer coisa... eu não sou muito fã de café.
+
+Não costumo acordar e já pensar em café. Para mim, café sempre foi mais algo de cenário do que de fato algo indispensável.
+
+Mas existe um fascínio muito grande só no fato de um grão que compõe o próprio café, e me veio a mente uma analogia...
+
+À primeira vista, ele parece simples. Só um grãozinho de nada, mas se você for parar pra ver melhor, até um grão que parece simples tem seus estados fundamentais de molde e acho que você, é como um grão. Um grão passou por processos rigorosos, por moldes, por altas temperaturas, por mudanças que pareciam difíceis, para então se tornar algo tão especial.
+
+Não que você seja simples como um grão. Mas é que assim como pra maioria das pessoas que exigem do café no dia a dia, você vem se tornado essencialmente tão eficaz, tão sublime e indispensável como um grão.
+E talvez seja isso que torne tudo tão bonito em você.
+
+Algumas das coisas mais especiais do mundo não nascem prontas e sequer com garantia do que vão ser. E é por isso que eu te acho uma constante 'Eunoia'.
+Porque eunoia significa a arte de ter uma mente tão bela e energética como um café, que se nasce de uma frenezi mental de um coração agitado.
+[ clique para continuar ]`,
+
+  d2:
+`eu faço ideia de que nem sempre você se vê dessa forma.
+
+talvez você se olhe e primeiramente pense o que falta em você, e então você se dissolve como pó em vários pedacinhos, quase como se a autocrítica chegasse antes do reconhecimento.
+
+mas a linha entre você se tornar idílico, que é o significado de perfeito e utópico, é uma linha bem fina... porque é de se prever, em toda a sua conjuntura e pequenos resquícios do que um dia você vai se tornar. não importa em quantos pedacinhos você esteja espalhada.
+
+até porque, infelizmente lgumas coisas precisam ser moídas para liberar os maiores sonhos
+
+E de alguma forma, enquanto eu olho para isso tudo...
+
+eu penso em você.
+
+[ clique para continuar ]`,
+
+  d3:
+`é que eu vejo em você essa raridade das coisas que, mesmo depois de tanta pressão, ainda conseguem oferecer calor como um café
+
+e você se manteve aqui, intacta até agora. passando por etapas como um grão, sem nem entender direito como chegou a esse ponto. atravessou fases em que o mundo parecia exigir demais, como se esperasse que você continuasse firme mesmo quando por dentro tudo pedia um pouquinho de paz.
+
+é como uma vez disse frida kahlo, que em toda a luta e sofremento que se passou, você é digna de ter algo inteiro e completamente intenso. e viva a você, que até aqui tem se mantido intacta, uma pessoa completamente espetacular.
+
+[ clique no café para beber ]`,
+
+  d4:
+`tem dias que eu fico pensando no quanto você ainda não sabe de si mesma. nas coisas que você carrega sem dar nome. nas versões suas que ainda estão chegando e que você ainda não conhece, mas que já existem em potencial dentro de tudo que você já atravessou até aqui.
+e o café, quando finalmente fica pronto, não sabe que virou café. ele não tem consciência do processo. não sabe que o que parecia destruição era na verdade definição.
+
+eu penso em como você repara mais nas próprias falhas do que no próprio brilho. conta mais as vezes em que caiu do que as vezes em que foi gigante por continuar. se olha no espelho e enxerga o que ainda falta, sem perceber o quanto já existe de bonito ali.
+
+e você é um bonito sobrenatural.
+
+eu vejo o quanto você é feita de detalhes bonitos. vejo o quão doce e ternuosa é você 
+
+
+
+[ clique para continuar ]`,
+
+  d5:
+`e sobre o café...
+
+você me lembra muito isso por  transformar uma manhã comum em começo de um dia lindo, que muita gente não vive sem. por lembranças, por tudo.
+
+mas você é ainda mais especial que isso.
+
+porque mesmo quando a vida te colocou sob pressão, você não virou um capuccino amargoso. aqui está você hoje, algo completamente doce e bom de se ver, como um latte.
+
+e talvez seja por isso que eu te admiro tanto.
+
+Porque em um mundo que endurece tanta gente, você ainda consegue ser essa pessoa.
+
+[ clique para continuar ]`,
+
+  d6:
+`e se algum dia você esquecer o quanto é preciosa...
+
+eu queria que lembrasse que
+
+até o os maiores dos grãos já foi apenas um grão pequeno, escondido, aparentemente simples. passou por sol, espera, pressão e fogo. e você tá trilhando um caminho lindo de se ver.
+
+você é assim para mim.
+
+e creio que seja uma pequena fração de tudo que você é e um dia, representará.
+
+♡`
+
+};
+
+// ═══════════════════════════════════════════════════════════
+const S = {
+  INTRO:0, SCENE_IN:1, D1:2, WAIT_BEAN:3,
+  GRINDING:4, D2:5, WAIT_POWDER:6, POURING:7,
+  WAIT_SPOON:8, STIRRING:9, D3:10, WAIT_CUP:11,
+  DRINKING:12, D4:13, D5:14, D6:15, END:16
+};
+
+let state = S.INTRO;
+let twTimer = null;
+let twDone = false;
+let musicStarted = false;
+
+const $  = id => document.getElementById(id);
+const fade        = $('fade');
+const intro       = $('intro');
+const scene       = $('scene');
+const dialog      = $('dialog');
+const dtext       = $('dialog-text');
+const nextBtn     = $('next-btn');
+const portImg     = $('portrait-img');
+const hint        = $('hint');
+const music       = $('music');
+const beanGrp     = $('bean-group');
+const powderGrp   = $('powder-group');
+const spoonGrp    = $('spoon-group');
+const cupGrp      = $('cup-group');
+const liqRect     = $('liq-rect');
+const liqTop      = $('liq-top');
+const steamGrp    = $('steam-group');
+const gHandle     = $('grinder-handle');
+const scenesvg    = $('scene-svg');
+const endScreen   = $('end-screen');
+
+// ── ÁUDIO SAFARI ──────────────────────────────────────────
+// Safari iOS requer gesto do usuário para iniciar áudio.
+// Criamos um AudioContext na primeira interação para desbloquear.
+let audioCtx = null;
+
+function unlockAudio() {
+  if (musicStarted) return;
+  try {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch(e) {}
+
+  music.volume = 0.55;
+  const p = music.play();
+  if (p) p.then(() => { musicStarted = true; }).catch(() => {});
+  else musicStarted = true;
+}
+
+// ── CANVAS PARTÍCULAS ────────────────────────────────────
+const canvas = $('pcanvas');
+let ctx = null;
+let particles = [];
+let rafId = null;
+
+function initCanvas() {
+  canvas.width  = canvas.offsetWidth  * (window.devicePixelRatio||1);
+  canvas.height = canvas.offsetHeight * (window.devicePixelRatio||1);
+  ctx = canvas.getContext('2d');
+  ctx.scale(window.devicePixelRatio||1, window.devicePixelRatio||1);
+}
+
+function addParticle(x, y, color, vx, vy, size) {
+  particles.push({x, y, vx, vy: vy||0, life:1, color, size: size||3});
+  if (!rafId) rafId = requestAnimationFrame(tickParticles);
+}
+
+function tickParticles() {
+  if (!ctx) return;
+  ctx.clearRect(0, 0, canvas.offsetWidth, canvas.offsetHeight);
+  particles = particles.filter(p => p.life > 0.02);
+  for (const p of particles) {
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI*2);
+    ctx.fill();
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.15;
+    p.vx *= 0.98;
+    p.life -= 0.018;
+  }
+  ctx.globalAlpha = 1;
+  rafId = particles.length ? requestAnimationFrame(tickParticles) : null;
+}
+
+// converte coordenada SVG → coordenada do canvas/tela
+function svgToScreen(svgX, svgY) {
+  const rect = scenesvg.getBoundingClientRect();
+  const vbW = 375, vbH = 667;
+  const scale = Math.min(rect.width / vbW, rect.height / vbH);
+  const rendW = vbW * scale;
+  const rendH = vbH * scale;
+  const ox = rect.left + (rect.width  - rendW) / 2;
+  const oy = rect.top  + (rect.height - rendH) / 2;
+  return { x: ox + svgX * scale, y: oy + svgY * scale };
+}
+
+// ── TYPEWRITER ───────────────────────────────────────────
+let userScrolled = false;
+
+dtext.addEventListener('scroll', () => {
+  const atBottom = dtext.scrollHeight - dtext.scrollTop <= dtext.clientHeight + 8;
+  userScrolled = !atBottom;
+}, { passive: true });
+
+function typewrite(text, speed) {
+  dtext.textContent = '';
+  userScrolled = false;
+  nextBtn.classList.remove('show');
+  twDone = false;
+  if (twTimer) clearInterval(twTimer);
+  let i = 0;
+  twTimer = setInterval(() => {
+    if (i < text.length) {
+      dtext.textContent += text[i++];
+      if (!userScrolled) dtext.scrollTop = dtext.scrollHeight;
+    } else {
+      clearInterval(twTimer); twTimer = null;
+      twDone = true;
+      nextBtn.classList.add('show');
+    }
+  }, speed || 55);
+}
+
+function skipTw(text) {
+  if (!twDone && twTimer) {
+    clearInterval(twTimer); twTimer = null;
+    dtext.textContent = text;
+    dtext.scrollTop = dtext.scrollHeight;
+    twDone = true;
+    nextBtn.classList.add('show');
+  }
+}
+
+// ── DIALOG ───────────────────────────────────────────────
+function showDialog(text, portrait) {
+  portImg.src = portrait || 'menina_1.png';
+  dialog.classList.add('show');
+  nextBtn.classList.remove('show');
+  typewrite(text);
+}
+
+function hideDialog() {
+  dialog.classList.remove('show');
+  nextBtn.classList.remove('show');
+}
+
+// ── HINT ────────────────────────────────────────────────
+function showHint(text, topPct) {
+  hint.textContent = text;
+  // topPct: 0-100 de viewport height
+  hint.style.top = topPct + '%';
+  hint.classList.add('show');
+}
+function hideHint() { hint.classList.remove('show'); }
+
+// ── FADE ─────────────────────────────────────────────────
+function fadeIn(cb)  { fade.classList.remove('out'); setTimeout(cb, 1050); }
+function fadeOut(cb) { fade.classList.add('out');    setTimeout(cb, 1050); }
+
+// ── ANIMAÇÕES ────────────────────────────────────────────
+
+function animGrinding(done) {
+  let angle = 0;
+  if (!ctx) initCanvas();
+  const spawnPos = svgToScreen(291, 322);
+  const t = setInterval(() => {
+    angle += 18;
+    // atributo SVG transform (mais compatível que CSS no SVG)
+    gHandle.setAttribute('transform', `rotate(${angle},291,230)`);
+
+    // partículas de pó caindo do bico
+    for (let i = 0; i < 4; i++) {
+      addParticle(
+        spawnPos.x + (Math.random()-.5)*12,
+        spawnPos.y + Math.random()*4,
+        Math.random()<.5 ? '#5a2e0e' : '#3a1a06',
+        (Math.random()-.5)*2,
+        Math.random()*1.2 + .4,
+        2 + Math.random()*2
+      );
+    }
+
+    if (angle >= 360 * 5) {
+      clearInterval(t);
+      gHandle.removeAttribute('transform');
+      setTimeout(done, 400);
+    }
+  }, 38);
+}
+
+function animPouring(done) {
+  if (!ctx) initCanvas();
+  let step = 0;
+  const src = svgToScreen(248, 316);
+  const dst = svgToScreen(178, 268);
+
+  const t = setInterval(() => {
+    const tt = step / 55;
+    const cx = src.x + (dst.x - src.x) * Math.min(tt * 2.5, 1);
+    const cy = src.y - Math.sin(Math.min(tt, 1) * Math.PI) * 70 + (tt > 0.5 ? (tt-0.5)*80 : 0);
+
+    for (let i = 0; i < 5; i++) {
+      addParticle(
+        cx + (Math.random()-.5)*8,
+        cy + (Math.random()-.5)*8,
+        tt < 0.7 ? '#5a2e0e' : '#3a1808',
+        (Math.random()-.5)*1.5,
+        -.5 + Math.random()*1.2,
+        1.5 + Math.random()*2
+      );
+    }
+    step++;
+    if (step >= 60) {
+      clearInterval(t);
+      // escurece levemente o liquido
+      liqRect.setAttribute('fill', '#5a3010');
+      liqTop .setAttribute('fill', '#7a4820');
+      setTimeout(done, 500);
+    }
+  }, 40);
+}
+
+function animStirring(done) {
+  let step = 0;
+  const colors = ['#5a3010','#4a2408','#3a1806','#2a1004','#1a0802','#0e0600'];
+  const t = setInterval(() => {
+    const ci = Math.min(Math.floor(step / 9), colors.length-1);
+    liqRect.setAttribute('fill', colors[ci]);
+    liqTop .setAttribute('fill', colors[Math.max(0,ci-1)]);
+
+    // gira colher ao redor do centro da xícara
+    const angle = step * 22;
+    spoonGrp.setAttribute('transform', `rotate(${angle},178,302)`);
+
+    step++;
+    if (step >= 55) {
+      clearInterval(t);
+      spoonGrp.removeAttribute('transform');
+      liqRect.setAttribute('fill','#0e0600');
+      liqTop .setAttribute('fill','#1a0a04');
+      steamGrp.style.opacity = '1';
+      setTimeout(done, 500);
+    }
+  }, 50);
+}
+
+function animDrinking(done) {
+  let step = 0;
+  const t = setInterval(() => {
+    const p = step / 45;
+    cupGrp.setAttribute('transform',
+      `rotate(${-p*75},220,318) translate(${-p*18},${-p*8})`
+    );
+    if (step > 28) {
+      cupGrp.style.opacity = String(1 - (step-28)/17);
+    }
+    step++;
+    if (step >= 46) {
+      clearInterval(t);
+      cupGrp.style.opacity = '0';
+      setTimeout(done, 400);
+    }
+  }, 45);
+}
+
+// ── MÁQUINA DE ESTADOS ──────────────────────────────────
+function go(s) {
+  state = s;
+  switch (s) {
+
+    case S.SCENE_IN:
+      fadeIn(() => {
+        intro.style.display = 'none';
+        scene.classList.add('show');
+        fadeOut(() => setTimeout(() => go(S.D1), 700));
+      });
+      break;
+
+    case S.D1:
+      showDialog(TEXTS.d1, 'menina_1.png');
+      break;
+
+    case S.WAIT_BEAN:
+      hideDialog();
+      beanGrp.classList.add('glowing');
+      showHint('clique no grão de café ☕', '46%');
+      break;
+
+    case S.GRINDING:
+      hideHint();
+      beanGrp.classList.remove('glowing');
+      beanGrp.style.opacity = '0';
+      animGrinding(() => {
+        powderGrp.setAttribute('opacity','1');
+        powderGrp.classList.add('glowing');
+        go(S.D2);
+      });
+      break;
+
+    case S.D2:
+      showDialog(TEXTS.d2, 'meninasurpresa_1.png');
+      break;
+
+    case S.WAIT_POWDER:
+      hideDialog();
+      showHint('clique no pó de café ✨', '48%');
+      break;
+
+    case S.POURING:
+      hideHint();
+      powderGrp.classList.remove('glowing');
+      animPouring(() => {
+        powderGrp.setAttribute('opacity','0');
+        spoonGrp.setAttribute('opacity','1');
+        spoonGrp.classList.add('glowing');
+        go(S.WAIT_SPOON);
+      });
+      break;
+
+    case S.WAIT_SPOON:
+      showHint('clique na colher para misturar 🥄', '44%');
+      break;
+
+    case S.STIRRING:
+      hideHint();
+      spoonGrp.classList.remove('glowing');
+      animStirring(() => go(S.D3));
+      break;
+
+    case S.D3:
+      showDialog(TEXTS.d3, 'meninafeliz_1.png');
+      break;
+
+    case S.WAIT_CUP:
+      hideDialog();
+      cupGrp.classList.add('glowing');
+      showHint('clique no café para beber ☕', '40%');
+      break;
+
+    case S.DRINKING:
+      hideHint();
+      cupGrp.classList.remove('glowing');
+      animDrinking(() => go(S.D4));
+      break;
+
+    case S.D4:
+      showDialog(TEXTS.d4, 'meninafeliz_1.png');
+      break;
+
+    case S.D5:
+      showDialog(TEXTS.d5, 'menina_1.png');
+      break;
+
+    case S.D6:
+      showDialog(TEXTS.d6, 'meninafeliz_1.png');
+      break;
+
+    case S.END:
+      hideDialog();
+      fadeIn(() => {
+        endScreen.classList.add('show');
+        fadeOut(() => {});
+      });
+      break;
+  }
+}
+
+// ── PRÓXIMO DIÁLOGO ──────────────────────────────────────
+function handleNext() {
+  if (!twDone) return;
+  const map = {
+    [S.D1]: S.WAIT_BEAN,
+    [S.D2]: S.WAIT_POWDER,
+    [S.D3]: S.WAIT_CUP,
+    [S.D4]: S.D5,
+    [S.D5]: S.D6,
+    [S.D6]: S.END,
+  };
+  if (map[state] !== undefined) go(map[state]);
+}
+
+// Clicar em qualquer parte do diálogo: 1º toque completa texto, 2º avança
+function handleDialogTap() {
+  const t = {[S.D1]:TEXTS.d1,[S.D2]:TEXTS.d2,[S.D3]:TEXTS.d3,
+              [S.D4]:TEXTS.d4,[S.D5]:TEXTS.d5,[S.D6]:TEXTS.d6};
+  if (!twDone) {
+    if (t[state]) skipTw(t[state]);
+  } else {
+    handleNext();
+  }
+}
+dialog.addEventListener('click', handleDialogTap);
+let _dialogMoved = false;
+dialog.addEventListener('touchstart', () => { _dialogMoved = false; }, { passive: true });
+dialog.addEventListener('touchmove',  () => { _dialogMoved = true;  }, { passive: true });
+dialog.addEventListener('touchend', e => {
+  if (!_dialogMoved) { e.preventDefault(); handleDialogTap(); }
+});
+
+// Botão ▶ também funciona (stopPropagation para não disparar 2x)
+nextBtn.addEventListener('click',    e => { e.stopPropagation(); handleNext(); });
+nextBtn.addEventListener('touchend', e => { e.preventDefault(); e.stopPropagation(); handleNext(); });
+
+// ── CLIQUES NOS OBJETOS SVG ─────────────────────────────
+// Abordagem robusta: handler no #scene converte coords para espaço SVG
+// Evita problemas de pointer-events em <g> no Safari/mobile
+
+function screenToSVG(clientX, clientY) {
+  const rect = scenesvg.getBoundingClientRect();
+  const vbW = 375, vbH = 667;
+  const scale = Math.min(rect.width / vbW, rect.height / vbH);
+  const rendW = vbW * scale;
+  const rendH = vbH * scale;
+  const ox = rect.left + (rect.width  - rendW) / 2;
+  const oy = rect.top  + (rect.height - rendH) / 2;
+  return {
+    x: (clientX - ox) / scale,
+    y: (clientY - oy) / scale
+  };
+}
+
+function dist2(ax,ay,bx,by){ return Math.sqrt((ax-bx)**2+(ay-by)**2); }
+
+function handleScenePointer(clientX, clientY) {
+  const {x,y} = screenToSVG(clientX, clientY);
+
+  if (state === S.WAIT_BEAN && dist2(x,y,236,307) < 35) {
+    go(S.GRINDING);
+    return;
+  }
+  if (state === S.WAIT_POWDER && dist2(x,y,248,323) < 35) {
+    go(S.POURING);
+    return;
+  }
+  if (state === S.WAIT_SPOON && x > 108 && x < 175 && y > 290 && y < 320) {
+    go(S.STIRRING);
+    return;
+  }
+  if (state === S.WAIT_CUP && x > 145 && x < 240 && y > 250 && y < 330) {
+    go(S.DRINKING);
+    return;
+  }
+}
+
+scene.addEventListener('click', e => {
+  handleScenePointer(e.clientX, e.clientY);
+});
+scene.addEventListener('touchend', e => {
+  e.preventDefault();
+  const t = e.changedTouches[0];
+  handleScenePointer(t.clientX, t.clientY);
+});
+
+// ── INTRO ────────────────────────────────────────────────
+function startGame() {
+  if (state !== S.INTRO) return;
+  unlockAudio();
+  go(S.SCENE_IN);
+}
+
+intro.addEventListener('click',    startGame);
+intro.addEventListener('touchend', e => { e.preventDefault(); startGame(); });
+
+// ── INIT ─────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  // stagger intro lines
+  setTimeout(() => $('il1').classList.add('show'), 600);
+  setTimeout(() => $('il2').classList.add('show'), 2000);
+
+  // estrelas no intro
+  for (let i = 0; i < 28; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    s.style.cssText = `
+      left:${Math.random()*100}%;
+      top:${Math.random()*100}%;
+      width:${1+Math.random()*2}px;
+      height:${1+Math.random()*2}px;
+      animation:twinkle ${2+Math.random()*3}s ease infinite ${Math.random()*3}s;
+    `;
+    intro.appendChild(s);
+  }
+
+  // fade inicial
+  setTimeout(() => fade.classList.add('out'), 200);
+
+  // init canvas
+  initCanvas();
+
+  // iOS: tenta tocar música em qualquer toque na página
+  document.addEventListener('touchstart', () => {
+    if (!musicStarted) unlockAudio();
+  }, { once: true, passive: true });
+});
+
+window.addEventListener('resize', () => {
+  if (ctx) initCanvas();
+});
+</script>
+</body>
+</html>
